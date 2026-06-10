@@ -1,0 +1,9 @@
+[project]
+name = "hw7-lakehouse-formats"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pyspark==3.5.5",
+    "delta-spark==3.3.2",
+]
+

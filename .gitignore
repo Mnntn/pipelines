@@ -26,3 +26,11 @@ hw6/results/
 hw6/spark-warehouse/
 hw6/metastore_db/
 hw6/derby.log
+
+# Homework 7 local Spark environment and experiment artifacts
+hw7/.venv/
+hw7/data/
+hw7/warehouse/
+hw7/spark-warehouse/
+hw7/metastore_db/
+hw7/derby.log
