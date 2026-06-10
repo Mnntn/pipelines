@@ -11,3 +11,11 @@ hw3/results/
 hw3/bin/
 hw3/coverage.out
 
+# Homework 5 local Spark environment and experiment artifacts
+hw5/.venv/
+hw5/results/
+hw5/spark-warehouse/
+hw5/metastore_db/
+hw5/derby.log
+__pycache__/
+*.py[cod]
