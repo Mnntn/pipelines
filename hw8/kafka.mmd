@@ -1,0 +1,70 @@
+flowchart LR
+    subgraph Sources["Источники документов"]
+        GOV["Официальные порталы<br/>законов и НПА"]
+        COURTS["Судебные системы"]
+        EDITORS["Редакторы и юридическая служба"]
+    end
+
+    subgraph Ingest["Приём данных"]
+        LCOL["Collectors: legislation"]
+        CCOL["Collectors: court decisions"]
+        RAPI["Revision API"]
+    end
+
+    subgraph Kafka["Kafka, RF=3, min ISR=2"]
+        TL["documents.raw.legislation<br/>key=source_document_id<br/>24 partitions, delete 14d"]
+        TC["documents.raw.court-decisions<br/>key=source_document_id<br/>48 partitions, delete 14d"]
+        TR["documents.raw.revisions<br/>key=document_id<br/>24 partitions, delete 30d"]
+        TN["documents.normalized<br/>key=document_id<br/>48 partitions, compact+delete 180d"]
+        TE["documents.enriched<br/>key=document_id<br/>48 partitions, compact+delete 180d"]
+        TCH["documents.changes<br/>key=document_id<br/>48 partitions, delete 365d"]
+        TI["search.index.commands<br/>key=document_id<br/>48 partitions, compact+delete 30d"]
+        TNOT["notifications.events<br/>key=customer_id<br/>24 partitions, delete 14d"]
+        TDLQ["documents.dlq<br/>key=event_id<br/>12 partitions, delete 90d"]
+    end
+
+    subgraph Processing["Потоковая обработка"]
+        NORM["Normalization + validation<br/>deduplication by event_id"]
+        APPLY["Revision processor<br/>version and event-time checks"]
+        ENRICH["Enrichment<br/>classifiers, links, references"]
+        CHANGE["Change detector"]
+    end
+
+    subgraph Consumers["Независимые группы потребителей"]
+        SEARCH["cg-search-indexer<br/>Search cluster"]
+        GRAPH["cg-legal-graph<br/>Document relation graph"]
+        SUBS["cg-notification-rules<br/>Subscription matching"]
+        SEND["cg-notification-sender<br/>Email / push"]
+        ARCHIVE["cg-archive-sink<br/>Object storage / Lakehouse"]
+        QUALITY["cg-quality-monitor<br/>Metrics and alerts"]
+    end
+
+    GOV --> LCOL --> TL
+    COURTS --> CCOL --> TC
+    EDITORS --> RAPI --> TR
+
+    TL --> NORM
+    TC --> NORM
+    NORM --> TN
+    TR --> APPLY
+    TN -. current version .-> APPLY
+    APPLY --> TN
+    TN --> ENRICH
+    ENRICH --> TE
+    TE --> CHANGE
+    CHANGE --> TCH
+    TE --> TI
+
+    TI --> SEARCH
+    TE --> GRAPH
+    TCH --> SUBS --> TNOT --> SEND
+    TL --> ARCHIVE
+    TC --> ARCHIVE
+    TR --> ARCHIVE
+    TN --> QUALITY
+    TE --> QUALITY
+
+    NORM -. invalid .-> TDLQ
+    APPLY -. conflict .-> TDLQ
+    ENRICH -. failed .-> TDLQ
+    TDLQ -. replay after fix .-> NORM
