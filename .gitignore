@@ -5,7 +5,7 @@ hw3/data/
 hw3/results/
 
 # The report is maintained locally and is not committed.
-hw3/report/
+*report/
 
 # Go build and test artifacts
 hw3/bin/
