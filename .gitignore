@@ -19,3 +19,10 @@ hw5/metastore_db/
 hw5/derby.log
 __pycache__/
 *.py[cod]
+
+# Homework 6 local Spark environment and experiment artifacts
+hw6/.venv/
+hw6/results/
+hw6/spark-warehouse/
+hw6/metastore_db/
+hw6/derby.log
